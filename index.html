@@ -1,0 +1,942 @@
+<!DOCTYPE html>
+<html lang="sq">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ICU Companion">
+<title>ICU Companion</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{--bg:#070d1a;--card:#0f1825;--border:#1a2740;--accent:#38bdf8;--green:#34d399;--yellow:#fbbf24;--red:#f87171;--text:#e2e8f0;--muted:#4a6080;--dim:#090f1c;--purple:#818cf8}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{background:var(--bg);color:var(--text);font-family:-apple-system,system-ui,sans-serif;min-height:100vh;padding-bottom:80px;font-size:14px}
+input,button,select,textarea{font-family:inherit}
+input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none}
+input::placeholder{color:#1e3050}
+::-webkit-scrollbar{width:3px}::-webkit-scrollbar-thumb{background:#1a2740;border-radius:3px}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+@keyframes pop{0%{transform:scale(.96);opacity:0}60%{transform:scale(1.02)}100%{transform:scale(1);opacity:1}}
+@keyframes spin{to{transform:rotate(360deg)}}
+.fade{animation:fadeIn .25s ease}
+.header{background:var(--card);border-bottom:1px solid var(--border);padding:12px 16px;position:sticky;top:0;z-index:50}
+.header-inner{display:flex;justify-content:space-between;align-items:center;max-width:700px;margin:0 auto}
+.logo{display:flex;align-items:center;gap:7px;font-size:15px;font-weight:700}
+.pulse-dot{width:7px;height:7px;border-radius:50%;background:var(--green);animation:pulse 2s infinite;flex-shrink:0}
+.badge{font-size:10px;color:var(--accent);background:rgba(56,189,248,.12);border:1px solid rgba(56,189,248,.25);border-radius:10px;padding:2px 8px;max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.header-sub{font-size:10px;color:var(--muted);margin-top:2px}
+.hbtns{display:flex;gap:6px}
+.hbtn{border-radius:20px;padding:4px 11px;font-size:10px;cursor:pointer;border:none;font-family:inherit}
+.alert-badge{background:rgba(248,113,113,.12);border:1px solid rgba(248,113,113,.35);color:var(--red)}
+.cl-btn{background:rgba(56,189,248,.12);border:1px solid rgba(56,189,248,.25);color:var(--accent)}
+.container{max-width:700px;margin:0 auto;padding:14px 12px}
+.tabs{display:flex;gap:2px;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:4px;margin-bottom:14px}
+.tab{flex:1;padding:8px 2px;border-radius:9px;border:none;background:transparent;color:var(--muted);font-weight:400;cursor:pointer;font-size:10px;display:flex;flex-direction:column;align-items:center;gap:2px;transition:all .2s;font-family:inherit}
+.tab.active{background:rgba(56,189,248,.12);color:var(--accent);font-weight:700}
+.tab-icon{font-size:14px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px}
+.card+.card{margin-top:10px}
+.vital-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(142px,1fr));gap:8px}
+.vital-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:12px 13px;transition:all .3s}
+.vital-card.alert-border{border-color:rgba(248,113,113,.4);box-shadow:0 0 14px rgba(248,113,113,.1)}
+.vital-label{display:flex;justify-content:space-between;align-items:center;margin-bottom:5px}
+.vital-name{font-size:9px;color:var(--muted);font-family:monospace;text-transform:uppercase;letter-spacing:1px}
+.vital-input{background:transparent;border:none;outline:none;font-size:25px;font-weight:700;font-family:monospace;width:100%;padding:3px 0 2px;display:block;color:var(--muted)}
+.vital-range{font-size:9px;color:var(--muted);margin-top:2px}
+.dot{display:inline-block;border-radius:50%;flex-shrink:0}
+.legend{display:flex;gap:14px;justify-content:center;padding:9px 14px;background:var(--card);border:1px solid var(--border);border-radius:10px;margin-top:10px}
+.legend-item{display:flex;align-items:center;gap:4px;font-size:10px;color:var(--muted)}
+.legend-dot{width:6px;height:6px;border-radius:50%}
+
+/* IMAGE UPLOAD */
+.img-upload-area{border:1.5px dashed var(--border);border-radius:12px;padding:18px;text-align:center;cursor:pointer;transition:all .3s;margin-top:10px;position:relative}
+.img-upload-area:hover,.img-upload-area.drag{border-color:var(--accent);background:rgba(56,189,248,.05)}
+.img-upload-area input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.img-upload-icon{font-size:28px;margin-bottom:6px}
+.img-upload-text{font-size:12px;color:var(--muted)}
+.img-upload-hint{font-size:10px;color:var(--muted);margin-top:4px}
+.img-preview{width:100%;border-radius:10px;margin-top:10px;max-height:200px;object-fit:contain;background:var(--dim)}
+.img-scanning{display:flex;align-items:center;gap:8px;background:rgba(56,189,248,.08);border:1px solid rgba(56,189,248,.2);border-radius:10px;padding:10px 14px;margin-top:10px;font-size:12px;color:var(--accent)}
+.spinner{width:14px;height:14px;border:2px solid rgba(56,189,248,.3);border-top-color:var(--accent);border-radius:50%;animation:spin .7s linear infinite;flex-shrink:0}
+.extracted-banner{background:rgba(52,211,153,.08);border:1px solid rgba(52,211,153,.25);border-radius:10px;padding:10px 14px;margin-top:10px;font-size:11px;color:var(--green);display:flex;align-items:flex-start;gap:8px}
+
+/* HISTORY */
+.hist-item{background:var(--card);border:1px solid var(--border);border-radius:13px;overflow:hidden;margin-bottom:8px}
+.hist-header{display:flex;align-items:center;gap:10px;padding:12px 14px;cursor:pointer}
+.hist-detail{border-top:1px solid var(--border);padding:12px 14px;animation:fadeIn .2s ease}
+.hist-vitals{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:6px;margin-top:8px}
+.hist-vital{background:var(--dim);border-radius:8px;padding:7px 9px;border:1px solid var(--border)}
+.hist-vital-name{font-size:9px;color:var(--muted);text-transform:uppercase;margin-bottom:3px}
+.hist-vital-val{font-family:monospace;font-weight:700;font-size:14px}
+.note-bar{background:var(--dim);border-radius:7px;padding:6px 10px;font-size:11px;color:var(--muted);border-left:2px solid var(--accent);margin-bottom:8px}
+.del-btn{background:transparent;border:1px solid rgba(248,113,113,.35);border-radius:7px;padding:5px 10px;color:var(--red);font-size:10px;cursor:pointer;font-family:inherit;margin-top:8px}
+
+/* BUTTONS */
+.submit-btn{width:100%;padding:13px;border:none;border-radius:12px;font-weight:700;font-size:13px;cursor:pointer;transition:background .3s;font-family:inherit;margin-top:8px}
+.submit-btn:disabled{background:var(--border);color:var(--muted);cursor:not-allowed}
+.submit-btn.ready{background:linear-gradient(135deg,var(--accent),var(--purple));color:#fff}
+.submit-btn.saved{background:var(--green);color:#fff;animation:pop .3s ease}
+.note-input{width:100%;background:var(--card);border:1px solid var(--border);border-radius:10px;padding:9px 12px;color:var(--text);font-size:12px;outline:none;font-family:inherit;margin-top:10px}
+
+/* CHARTS - fixed height containers */
+.chart-wrap{position:relative;width:100%;height:190px}
+.spark-wrap{position:relative;width:100%;height:28px}
+.param-pills{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:14px}
+.param-pill{padding:5px 10px;border-radius:20px;border:1px solid var(--border);background:transparent;color:var(--muted);font-size:10px;cursor:pointer;transition:all .2s;font-family:inherit}
+.param-pill.active{font-weight:700}
+.param-pill:disabled{cursor:not-allowed;color:var(--border)}
+.chart-box{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:16px 8px 14px;margin-bottom:0}
+.chart-head{display:flex;justify-content:space-between;align-items:flex-start;padding:0 8px;margin-bottom:12px}
+.chart-title-t{font-size:13px;font-weight:700;color:var(--text)}
+.chart-sub{font-size:11px;color:var(--muted)}
+.chart-latest{font-size:22px;font-weight:700;font-family:monospace}
+.chart-lbl{font-size:10px;color:var(--muted)}
+.spark-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:7px;margin-top:14px}
+.spark-card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:10px 11px;cursor:pointer;transition:all .2s}
+.spark-val{font-size:17px;font-weight:700;font-family:monospace}
+
+/* PROFILE */
+.profile-hero{background:linear-gradient(135deg,rgba(56,189,248,.12),rgba(129,140,248,.12));border:1px solid rgba(56,189,248,.2);border-radius:16px;padding:18px;margin-bottom:12px}
+.profile-stats{display:flex;gap:8px;margin-top:14px}
+.stat-box{flex:1;background:var(--dim);border-radius:10px;padding:8px 6px;text-align:center}
+.stat-val{font-size:18px;font-weight:700;font-family:monospace;color:var(--text);line-height:1}
+.stat-lbl{font-size:9px;color:var(--muted);margin-top:3px}
+.field-group{margin-bottom:11px}
+.field-label{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:5px}
+.field-input{width:100%;background:var(--card);border:1px solid var(--border);border-radius:9px;padding:9px 12px;color:var(--text);font-size:13px;outline:none;font-family:inherit}
+.field-input:disabled{background:var(--dim);color:var(--muted);cursor:not-allowed}
+.edit-btn{background:var(--border);border:none;border-radius:8px;padding:5px 12px;color:var(--muted);font-size:11px;cursor:pointer;font-weight:600;font-family:inherit}
+.edit-btn.active{background:linear-gradient(135deg,var(--accent),var(--purple));color:#fff}
+.danger-btn{width:100%;background:transparent;border:1px solid rgba(248,113,113,.3);border-radius:9px;padding:10px;color:var(--red);font-size:12px;cursor:pointer;font-weight:600;font-family:inherit}
+
+/* AI */
+.ai-input-row{display:flex;gap:7px}
+.ai-input{flex:1;background:var(--dim);border:1px solid var(--border);border-radius:10px;padding:9px 12px;color:var(--text);font-size:12px;outline:none;font-family:inherit}
+.ai-btn{background:linear-gradient(135deg,var(--accent),var(--purple));border:none;border-radius:10px;padding:9px 16px;color:#fff;font-weight:600;cursor:pointer;font-size:12px;font-family:inherit}
+.ai-btn:disabled{background:var(--muted);cursor:wait}
+.ai-resp{margin-top:12px;background:var(--dim);border-radius:10px;padding:12px;color:var(--text);font-size:12px;line-height:1.7;border-left:3px solid var(--accent);animation:fadeIn .3s ease}
+.quick-btns{margin-top:10px;display:flex;gap:5px;flex-wrap:wrap}
+.qbtn{background:transparent;border:1px solid var(--border);border-radius:20px;padding:4px 9px;color:var(--muted);font-size:10px;cursor:pointer;font-family:inherit}
+
+/* REGISTER */
+.register-wrap{min-height:100vh;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px}
+.register-card{background:var(--card);border:1px solid var(--border);border-radius:20px;padding:26px;max-width:420px;width:100%;animation:fadeIn .4s ease}
+.step-bar{display:flex;gap:5px;margin-bottom:22px}
+.step-seg{flex:1;height:3px;border-radius:3px;background:var(--border);transition:background .3s}
+.step-seg.done{background:var(--accent)}
+.reg-btns{display:flex;gap:7px;margin-top:18px}
+.back-btn{flex:1;padding:11px;background:transparent;border:1px solid var(--border);border-radius:11px;color:var(--muted);font-weight:600;font-size:13px;cursor:pointer;font-family:inherit}
+.next-btn{flex:2;padding:11px;border:none;border-radius:11px;color:#fff;font-weight:700;font-size:13px;cursor:pointer;font-family:inherit;background:linear-gradient(135deg,var(--accent),var(--purple))}
+.next-btn:disabled{background:var(--border);color:var(--muted);cursor:not-allowed}
+.demo-link{width:100%;margin-top:11px;background:transparent;border:none;color:var(--accent);font-size:11px;cursor:pointer;text-decoration:underline;padding:4px 0;font-family:inherit}
+.resume-box{background:var(--dim);border:1px solid var(--border);border-radius:10px;padding:13px;margin-top:4px}
+
+/* CHECKLIST MODAL */
+.modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.65);backdrop-filter:blur(4px);z-index:100;align-items:center;justify-content:center;padding:20px}
+.modal-bg.open{display:flex}
+.modal{background:var(--card);border:1px solid var(--border);border-radius:20px;padding:22px;max-width:460px;width:100%;max-height:80vh;overflow-y:auto}
+.cl-item{display:flex;gap:10px;align-items:flex-start;padding:9px 10px;border-radius:9px;cursor:pointer;margin-bottom:3px}
+.cl-item.checked{background:#0d2010}
+.cl-box{width:17px;height:17px;border-radius:5px;border:2px solid var(--border);background:transparent;flex-shrink:0;display:flex;align-items:center;justify-content:center;margin-top:1px;transition:all .15s}
+.cl-box.checked{border-color:var(--green);background:var(--green)}
+.cl-text{font-size:12px;line-height:1.5;color:var(--text)}
+.cl-text.checked{color:var(--muted);text-decoration:line-through}
+.section-title{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:9px}
+.empty{text-align:center;padding:55px 20px;color:var(--muted);font-size:13px}
+.empty-icon{font-size:38px;margin-bottom:12px}
+</style>
+</head>
+<body>
+
+<!-- REGISTER -->
+<div id="register-screen">
+  <div class="register-wrap">
+    <div style="text-align:center;margin-bottom:28px;animation:fadeIn .4s ease">
+      <div class="logo" style="justify-content:center;font-size:20px;margin-bottom:6px">
+        <div class="pulse-dot"></div>ICU Companion
+      </div>
+      <div style="font-size:12px;color:var(--muted)">Monitorim klinik për familjarët e pacientëve</div>
+    </div>
+    <div class="register-card">
+      <div class="step-bar"><div class="step-seg done" id="s1"></div><div class="step-seg" id="s2"></div><div class="step-seg" id="s3"></div></div>
+      <div id="step1" class="fade">
+        <div style="font-size:16px;font-weight:700;margin-bottom:3px">👤 Të dhënat e pacientit</div>
+        <div style="font-size:12px;color:var(--muted);margin-bottom:18px">Emri dhe informacioni bazë</div>
+        <div class="field-group"><div class="field-label">Emri i plotë</div><input class="field-input" id="r-emri" placeholder="p.sh. Adriatik Beqiraj" oninput="rv1()"></div>
+        <div class="field-group"><div class="field-label">Data e lindjes</div><input class="field-input" id="r-dob" type="date"></div>
+        <div class="field-group"><div class="field-label">Diagnoza kryesore</div><input class="field-input" id="r-diag" placeholder="p.sh. Pneumoni bilaterale"></div>
+        <div class="reg-btns"><button class="next-btn" id="nb1" onclick="gotoStep(2)" disabled>Vazhdo →</button></div>
+        <button class="demo-link" onclick="loadDemo()">Ngarko të dhënat e Adriatikut (demo) →</button>
+      </div>
+      <div id="step2" style="display:none">
+        <div style="font-size:16px;font-weight:700;margin-bottom:3px">🏥 Informacioni spitalor</div>
+        <div style="font-size:12px;color:var(--muted);margin-bottom:18px">Ku është i shtruar pacienti</div>
+        <div class="field-group"><div class="field-label">Emri i spitalit</div><input class="field-input" id="r-sp" placeholder="p.sh. Spitali Ndërkombëtar" oninput="rv2()"></div>
+        <div class="field-group"><div class="field-label">Dhoma / Reparto</div><input class="field-input" id="r-dh" placeholder="p.sh. ICU"></div>
+        <div class="field-group"><div class="field-label">Mjeku përgjegjës</div><input class="field-input" id="r-mj" placeholder="(opsional)"></div>
+        <div class="field-group"><div class="field-label">Data e shtrimit</div><input class="field-input" id="r-dn" type="date"></div>
+        <div class="reg-btns"><button class="back-btn" onclick="gotoStep(1)">← Kthehu</button><button class="next-btn" id="nb2" onclick="gotoStep(3)" disabled>Vazhdo →</button></div>
+      </div>
+      <div id="step3" style="display:none">
+        <div style="font-size:16px;font-weight:700;margin-bottom:3px">✅ Konfirmo</div>
+        <div style="font-size:12px;color:var(--muted);margin-bottom:16px">Rezyme regjistrimit</div>
+        <div class="resume-box" id="resume"></div>
+        <div class="reg-btns"><button class="back-btn" onclick="gotoStep(2)">← Kthehu</button><button class="next-btn" onclick="finishReg()">🚀 Fillo Monitorimin</button></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app" style="display:none">
+  <div class="header">
+    <div class="header-inner">
+      <div>
+        <div class="logo"><div class="pulse-dot"></div>ICU Companion<span class="badge" id="pbadge">—</span></div>
+        <div class="header-sub" id="hsub">—</div>
+      </div>
+      <div class="hbtns">
+        <div class="hbtn alert-badge" id="albadge" style="display:none">⚠️ 0</div>
+        <button class="hbtn cl-btn" onclick="openCL()">📋 Pyetje</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="container">
+    <div class="tabs">
+      <button class="tab active" onclick="setTab('vitals')"><span class="tab-icon">📊</span><span>Parametrat</span></button>
+      <button class="tab" onclick="setTab('charts')"><span class="tab-icon">📈</span><span>Grafike</span></button>
+      <button class="tab" onclick="setTab('history')"><span class="tab-icon">🕓</span><span>Historia</span></button>
+      <button class="tab" onclick="setTab('ai')"><span class="tab-icon">🧠</span><span>Pyet AI</span></button>
+      <button class="tab" onclick="setTab('profile')"><span class="tab-icon">👤</span><span>Profili</span></button>
+    </div>
+
+    <!-- VITALS -->
+    <div id="tab-vitals" class="fade">
+      <div class="section-title">Regjistrim i Ri</div>
+      <div class="vital-grid" id="vital-grid"></div>
+      <div class="legend">
+        <div class="legend-item"><div class="legend-dot" style="background:var(--green)"></div>Normal</div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--yellow)"></div>Kufitar</div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--red)"></div>Jashtë rangut</div>
+      </div>
+
+      <!-- IMAGE UPLOAD -->
+      <div style="margin-top:14px">
+        <div class="section-title">📷 Ngarko Imazh Rezultatesh</div>
+        <div class="img-upload-area" id="upload-area" ondragover="event.preventDefault();this.classList.add('drag')" ondragleave="this.classList.remove('drag')" ondrop="handleDrop(event)">
+          <input type="file" accept="image/*" onchange="handleImgFile(this.files[0])">
+          <div class="img-upload-icon">📋</div>
+          <div class="img-upload-text">Kliko ose zvarrit imazhin e ABG/monitorit</div>
+          <div class="img-upload-hint">Foto e ABG, ekrani i ventilatorit, monitor — foto nuk ruhet, vetëm vlerat</div>
+        </div>
+        <img id="img-preview" class="img-preview" style="display:none">
+        <div class="img-scanning" id="img-scanning" style="display:none">
+          <div class="spinner"></div>
+          <span>Po lexoj imazhin dhe po ekstraktoj vlerat…</span>
+        </div>
+        <div class="extracted-banner" id="extracted-banner" style="display:none">
+          <span style="font-size:16px;flex-shrink:0">✅</span>
+          <div id="extracted-text">Vlerat u ekstraktuan dhe u ngarkuan automatikisht.</div>
+        </div>
+      </div>
+
+      <input class="note-input" id="vital-note" placeholder="Shënim (p.sh. pas bronkoskopisë, ndërrimi regjimit…)">
+      <button class="submit-btn" id="submit-btn" onclick="saveEntry()" disabled>Plotëso të paktën një parametër</button>
+    </div>
+
+    <!-- CHARTS -->
+    <div id="tab-charts" style="display:none">
+      <div id="no-chart-msg" class="empty" style="display:none">
+        <div class="empty-icon">📈</div>
+        Duhen të paktën <strong style="color:var(--text)">2 regjistrimi</strong> për grafik.
+      </div>
+      <div id="chart-content">
+        <div class="section-title">Parametri</div>
+        <div class="param-pills" id="param-pills"></div>
+        <div class="chart-box">
+          <div class="chart-head">
+            <div><div class="chart-title-t" id="chart-title">—</div><div class="chart-sub" id="chart-sub">—</div></div>
+            <div style="text-align:right"><div class="chart-latest" id="chart-latest">—</div><div class="chart-lbl">vlera e fundit</div></div>
+          </div>
+          <div class="chart-wrap"><canvas id="main-chart"></canvas></div>
+        </div>
+        <div class="section-title" style="margin-top:14px">Të Gjithë Parametrat</div>
+        <div class="spark-grid" id="spark-grid"></div>
+      </div>
+    </div>
+
+    <!-- HISTORY -->
+    <div id="tab-history" style="display:none">
+      <div class="section-title" id="hist-count">0 regjistrimi</div>
+      <div id="hist-list"></div>
+    </div>
+
+    <!-- AI -->
+    <div id="tab-ai" style="display:none">
+      <div class="card">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px">
+          <div style="width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--purple));display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0">🧠</div>
+          <div><div style="font-weight:600;font-size:13px">Asistent AI Mjekësor</div><div style="color:var(--muted);font-size:10px" id="ai-sub">I kalibruar për pacientin</div></div>
+        </div>
+        <div class="ai-input-row">
+          <input class="ai-input" id="ai-q" placeholder='p.sh. "A është SpO₂ 94% shqetësuese?"' onkeydown="if(event.key==='Enter')askAI()">
+          <button class="ai-btn" id="ai-btn" onclick="askAI()">Pyet</button>
+        </div>
+        <div class="ai-resp" id="ai-resp" style="display:none"></div>
+        <div class="quick-btns">
+          <button class="qbtn" onclick="setQ('A është SpO₂ 94% ok?')">A është SpO₂ 94% ok?</button>
+          <button class="qbtn" onclick="setQ('Çfarë tregon trendi i Na?')">Trendi i Na?</button>
+          <button class="qbtn" onclick="setQ('Pse Pplat ishte i lartë?')">Pplat i lartë?</button>
+          <button class="qbtn" onclick="setQ('Çfarë pyetje t\'i bëj mjekut?')">Pyetje mjekut</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- PROFILE -->
+    <div id="tab-profile" style="display:none">
+      <div class="profile-hero">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start">
+          <div>
+            <div style="font-size:18px;font-weight:800;margin-bottom:3px" id="pn">—</div>
+            <div style="font-size:11px;color:var(--muted)" id="pa">—</div>
+            <div style="font-size:11px;color:var(--accent);margin-top:6px;line-height:1.4" id="pd">—</div>
+          </div>
+          <div style="font-size:24px">🧑‍⚕️</div>
+        </div>
+        <div class="profile-stats">
+          <div class="stat-box"><div style="font-size:14px">📅</div><div class="stat-val" id="st-days">—</div><div class="stat-lbl">ditë spital</div></div>
+          <div class="stat-box"><div style="font-size:14px">📊</div><div class="stat-val" id="st-recs">—</div><div class="stat-lbl">regjistrimi</div></div>
+          <div class="stat-box"><div style="font-size:14px">⚠️</div><div class="stat-val" id="st-al">—</div><div class="stat-lbl">me alert</div></div>
+        </div>
+      </div>
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+          <div style="font-size:13px;font-weight:700">📋 Të Dhënat Personale</div>
+          <button class="edit-btn" id="edit-btn" onclick="toggleEdit()">✏️ Ndrysho</button>
+        </div>
+        <div id="prof-fields"></div>
+        <button id="cancel-edit-btn" style="display:none;width:100%;margin-top:4px;background:transparent;border:1px solid var(--border);border-radius:9px;padding:8px;color:var(--muted);font-size:12px;cursor:pointer;font-family:inherit" onclick="cancelEdit()">Anulo</button>
+      </div>
+      <div class="card" style="margin-top:10px;border-color:rgba(129,140,248,.25)">
+        <div style="font-size:13px;font-weight:700;margin-bottom:4px">🔑 Lidhja me AI</div>
+        <div style="font-size:11px;color:var(--green);margin-bottom:4px">✓ API key është konfiguruar në server (Vercel)</div>
+        <div style="font-size:11px;color:var(--muted);line-height:1.5">Ekstraktimi nga foto dhe asistenti AI janë aktive. Key-i nuk ruhet në telefon — është i sigurt në server.</div>
+      </div>
+      <div class="card" style="margin-top:10px;border-color:rgba(248,113,113,.2)">
+        <div style="font-size:12px;font-weight:700;color:var(--red);margin-bottom:10px">⚠️ Zona e Rrezikshme</div>
+        <button class="danger-btn" onclick="exportData()">📤 Eksporto backup JSON</button>
+        <button class="danger-btn" style="margin-top:8px" onclick="doLogout()">🔄 Fillo sërish me pacient tjetër</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- CHECKLIST MODAL -->
+<div class="modal-bg" id="cl-modal" onclick="if(event.target===this)closeCL()">
+  <div class="modal">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px">
+      <span style="font-weight:700;font-size:15px">✅ Pyetje për Mjekun</span>
+      <button onclick="closeCL()" style="background:none;border:none;color:var(--muted);cursor:pointer;font-size:20px">×</button>
+    </div>
+    <div id="cl-items"></div>
+    <div style="margin-top:14px;color:var(--muted);font-size:10px;text-align:center" id="cl-count"></div>
+  </div>
+</div>
+
+<script>
+// ── CONFIG ────────────────────────────────────────────────────────────────
+const PARAMS={
+  "SpO₂ (%)":         {min:94,  max:100, unit:"%",    color:"#38bdf8"},
+  "FiO₂ (%)":         {min:21,  max:60,  unit:"%",    color:"#818cf8"},
+  "Tensioni Sistol.": {min:90,  max:140, unit:"mmHg", color:"#f472b6"},
+  "Tensioni Diastol.":{min:60,  max:90,  unit:"mmHg", color:"#c084fc"},
+  "Frek. Kardiake":   {min:60,  max:100, unit:"bpm",  color:"#fb923c"},
+  "Temperatura":      {min:36.1,max:37.5,unit:"°C",   color:"#facc15"},
+  "pH (ABG)":         {min:7.35,max:7.45,unit:"",     color:"#34d399"},
+  "PaO₂ (ABG)":       {min:80,  max:100, unit:"mmHg", color:"#2dd4bf"},
+  "PaCO₂ (ABG)":      {min:35,  max:45,  unit:"mmHg", color:"#a78bfa"},
+  "Natriumi":         {min:136, max:145, unit:"mEq/L",color:"#60a5fa"},
+  "Kaliumi":          {min:3.5, max:5.0, unit:"mEq/L",color:"#f87171"},
+};
+const PK=Object.keys(PARAMS);
+const EMPTY=()=>Object.fromEntries(PK.map(k=>[k,""]));
+const CL_ITEMS=["Si ishte nata e kaluar? A pati ndonjë incident?","A ka ndryshime në SpO₂ dhe FiO₂?","A ka ndryshime në parametrat e ventilatorit?","Si është bilanci i lëngjeve (input/output)?","A ka shenja infeksioni të reja?","Cilat ilaçe janë shtuar ose hequr?","A janë marrë kultura gjaku ose analizat e reja?","Cili është plani për 24 orët e ardhshme?","A po konsiderohet weaning nga ventilatoru?","A duhet konsulencë nga specialistë të tjerë?"];
+const SC={ok:"#34d399",warn:"#fbbf24",alert:"#f87171",neutral:"#4a6080"};
+
+// ── DEMO DATA ─────────────────────────────────────────────────────────────
+const DEMO_PROFILE={emri:"Adriatik Beqiraj",ditelindja:"1946-12-20",diagnoza:"Insuficiencë respiratore + Pneumoni Bilaterale + Goditje cerebrale",spitali:"Spitali Ndërkombëtar",dhoma:"ICU",mjeku:"",telefoni:"",dataNe:"2026-03-05"};
+const DEMO_HISTORY=[
+  {id:101,date:"E enjte, 2 Prill 2026",time:"00:30",note:"VC-SIMV Pplat 43-48 i qëndrueshëm 2.5h. PIP 47-48. SpO₂ 94-96%. Alarm.",vitals:{"SpO₂ (%)":"96","FiO₂ (%)":"30","Tensioni Sistol.":"113","Tensioni Diastol.":"62","Frek. Kardiake":"77","Temperatura":"","pH (ABG)":"","PaO₂ (ABG)":"","PaCO₂ (ABG)":"","Natriumi":"","Kaliumi":""}},
+  {id:100,date:"E mërkurë, 1 Prill 2026",time:"22:09",note:"VC-SIMV VT 480 — Pplat 44-45, SpO₂ 94% me rënie.",vitals:{"SpO₂ (%)":"94","FiO₂ (%)":"30","Tensioni Sistol.":"121","Tensioni Diastol.":"64","Frek. Kardiake":"98","Temperatura":"","pH (ABG)":"","PaO₂ (ABG)":"","PaCO₂ (ABG)":"","Natriumi":"","Kaliumi":""}},
+  {id:99,date:"E hënë, 30 Mars 2026",time:"15:39",note:"PC-BIPAP pas bronkoskopisë. PIP 25→38. RR 19.",vitals:{"SpO₂ (%)":"94","FiO₂ (%)":"35","Tensioni Sistol.":"101","Tensioni Diastol.":"60","Frek. Kardiake":"97","Temperatura":"","pH (ABG)":"","PaO₂ (ABG)":"","PaCO₂ (ABG)":"","Natriumi":"","Kaliumi":""}},
+  {id:98,date:"E shtunë, 28 Mars 2026",time:"21:44",note:"ABG mbrëmje — SALLA. PCO₂ në rritje.",vitals:{"SpO₂ (%)":"94","FiO₂ (%)":"28","Tensioni Sistol.":"","Tensioni Diastol.":"","Frek. Kardiake":"","Temperatura":"","pH (ABG)":"7.424","PaO₂ (ABG)":"70.6","PaCO₂ (ABG)":"48.2","Natriumi":"131.9","Kaliumi":"4.66"}},
+  {id:97,date:"E shtunë, 28 Mars 2026",time:"05:24",note:"ABG mëngjes — Laktat 1.2 vlera më e mirë!",vitals:{"SpO₂ (%)":"96","FiO₂ (%)":"28","Tensioni Sistol.":"","Tensioni Diastol.":"","Frek. Kardiake":"","Temperatura":"","pH (ABG)":"7.461","PaO₂ (ABG)":"78.3","PaCO₂ (ABG)":"44.6","Natriumi":"133.1","Kaliumi":"4.49"}},
+  {id:96,date:"E premte, 27 Mars 2026",time:"20:00",note:"Dita më e mirë — alkalozia u zgjidh, Ca normalizua, glukoza 238→129.",vitals:{"SpO₂ (%)":"96","FiO₂ (%)":"28","Tensioni Sistol.":"","Tensioni Diastol.":"","Frek. Kardiake":"","Temperatura":"","pH (ABG)":"7.440","PaO₂ (ABG)":"78.5","PaCO₂ (ABG)":"47.4","Natriumi":"134.0","Kaliumi":"4.68"}},
+  {id:95,date:"E premte, 27 Mars 2026",time:"10:57",note:"Glukoza 238 🚨 spike kritik. RR 33/min takipne. Na 132.",vitals:{"SpO₂ (%)":"96","FiO₂ (%)":"28","Tensioni Sistol.":"129","Tensioni Diastol.":"57","Frek. Kardiake":"79","Temperatura":"36.4","pH (ABG)":"7.434","PaO₂ (ABG)":"70.7","PaCO₂ (ABG)":"45.6","Natriumi":"132.0","Kaliumi":"4.35"}},
+  {id:94,date:"E enjte, 26 Mars 2026",time:"20:23",note:"pH normalizuar nga 7.50. Na 130.7 ⚠️ hiponatremi.",vitals:{"SpO₂ (%)":"94","FiO₂ (%)":"28","Tensioni Sistol.":"140","Tensioni Diastol.":"56","Frek. Kardiake":"83","Temperatura":"","pH (ABG)":"7.448","PaO₂ (ABG)":"78.7","PaCO₂ (ABG)":"46.3","Natriumi":"130.7","Kaliumi":"4.68"}},
+  {id:93,date:"E enjte, 26 Mars 2026",time:"07:46",note:"Regjistrimi i parë me ventilator — alkalozë pH 7.50. Ferritina 906.",vitals:{"SpO₂ (%)":"95","FiO₂ (%)":"28","Tensioni Sistol.":"127","Tensioni Diastol.":"53","Frek. Kardiake":"72","Temperatura":"36.5","pH (ABG)":"7.500","PaO₂ (ABG)":"69.8","PaCO₂ (ABG)":"44.2","Natriumi":"135.4","Kaliumi":"4.19"}},
+  {id:92,date:"E mërkurë, 25 Mars 2026",time:"11:48",note:"Ditë 21. SPN-CPAP FiO₂ 28%. SpO₂ 95%. Sëmundja menaxhohet.",vitals:{"SpO₂ (%)":"95","FiO₂ (%)":"28","Tensioni Sistol.":"","Tensioni Diastol.":"","Frek. Kardiake":"72","Temperatura":"","pH (ABG)":"7.402","PaO₂ (ABG)":"80.6","PaCO₂ (ABG)":"53.6","Natriumi":"","Kaliumi":""}},
+  {id:91,date:"E martë, 24 Mars 2026",time:"19:27",note:"POST-TRAKEOSTOMI ✅ — PCO₂ normalizua! pH 7.439, Na 137.3.",vitals:{"SpO₂ (%)":"95","FiO₂ (%)":"28","Tensioni Sistol.":"","Tensioni Diastol.":"","Frek. Kardiake":"","Temperatura":"","pH (ABG)":"7.439","PaO₂ (ABG)":"","PaCO₂ (ABG)":"44.3","Natriumi":"137.3","Kaliumi":""}},
+  {id:90,date:"E martë, 24 Mars 2026",time:"13:43",note:"3h pas trakeostomisë — PCO₂ 68→61 duke zbritur.",vitals:{"SpO₂ (%)":"","FiO₂ (%)":"","Tensioni Sistol.":"","Tensioni Diastol.":"","Frek. Kardiake":"","Temperatura":"","pH (ABG)":"","PaO₂ (ABG)":"","PaCO₂ (ABG)":"61.0","Natriumi":"","Kaliumi":""}},
+  {id:89,date:"E hënë, 23 Mars 2026",time:"13:45",note:"KRIZË — PCO₂ 57.5, pH 7.375. Trakeostomi ora 11:00.",vitals:{"SpO₂ (%)":"95","FiO₂ (%)":"","Tensioni Sistol.":"","Tensioni Diastol.":"","Frek. Kardiake":"82","Temperatura":"","pH (ABG)":"7.375","PaO₂ (ABG)":"","PaCO₂ (ABG)":"57.5","Natriumi":"127.0","Kaliumi":""}},
+  {id:88,date:"E diel, 22 Mars 2026",time:"22:48",note:"ABG natë — PCO₂ 48.8, PO₂ 62.5. RR 30. Na 128.1.",vitals:{"SpO₂ (%)":"95","FiO₂ (%)":"","Tensioni Sistol.":"","Tensioni Diastol.":"","Frek. Kardiake":"85","Temperatura":"","pH (ABG)":"7.459","PaO₂ (ABG)":"62.5","PaCO₂ (ABG)":"48.8","Natriumi":"128.1","Kaliumi":"5.05"}},
+  {id:87,date:"E diel, 22 Mars 2026",time:"17:51",note:"ABG pasdite — PCO₂ 51.4 ⚠️ Na 127.6 kritike. Laktat 1.1.",vitals:{"SpO₂ (%)":"93","FiO₂ (%)":"","Tensioni Sistol.":"","Tensioni Diastol.":"","Frek. Kardiake":"77","Temperatura":"","pH (ABG)":"7.409","PaO₂ (ABG)":"82.3","PaCO₂ (ABG)":"51.4","Natriumi":"127.6","Kaliumi":"4.60"}},
+  {id:86,date:"E diel, 22 Mars 2026",time:"11:05",note:"Paradoksi — SpO₂ 95% ok por PO₂ 65 dhe Na 128.7. Monitor false.",vitals:{"SpO₂ (%)":"95","FiO₂ (%)":"","Tensioni Sistol.":"","Tensioni Diastol.":"","Frek. Kardiake":"63","Temperatura":"","pH (ABG)":"7.476","PaO₂ (ABG)":"65.0","PaCO₂ (ABG)":"45.8","Natriumi":"128.7","Kaliumi":""}},
+  {id:85,date:"E premte, 20 Mars 2026",time:"12:00",note:"Ditë 16. SpO₂ 95%, O2 3L. Na 129.6, PCO₂ 44.9. Plateau.",vitals:{"SpO₂ (%)":"95","FiO₂ (%)":"","Tensioni Sistol.":"","Tensioni Diastol.":"","Frek. Kardiake":"","Temperatura":"","pH (ABG)":"7.460","PaO₂ (ABG)":"","PaCO₂ (ABG)":"44.9","Natriumi":"129.6","Kaliumi":""}},
+  {id:84,date:"E martë, 17 Mars 2026",time:"12:00",note:"Ditë 1 post-ekstubacion — PCO₂ 33.3 vlera më e ulët! pH 7.479.",vitals:{"SpO₂ (%)":"95","FiO₂ (%)":"","Tensioni Sistol.":"","Tensioni Diastol.":"","Frek. Kardiake":"","Temperatura":"","pH (ABG)":"7.479","PaO₂ (ABG)":"87.0","PaCO₂ (ABG)":"33.3","Natriumi":"133.3","Kaliumi":""}},
+  {id:83,date:"E hënë, 16 Mars 2026",time:"12:00",note:"EKSTUBACION ✅ — Ditë 12. PCO₂ 36.5, pH 7.419, Na 139.1.",vitals:{"SpO₂ (%)":"94","FiO₂ (%)":"","Tensioni Sistol.":"","Tensioni Diastol.":"","Frek. Kardiake":"","Temperatura":"","pH (ABG)":"7.419","PaO₂ (ABG)":"","PaCO₂ (ABG)":"36.5","Natriumi":"139.1","Kaliumi":""}},
+  {id:82,date:"E enjte, 12 Mars 2026",time:"12:00",note:"Ditë 8 i intubuar. PCO₂ 46.2, pH 7.488, Na 141. Antibiotikë.",vitals:{"SpO₂ (%)":"","FiO₂ (%)":"","Tensioni Sistol.":"","Tensioni Diastol.":"","Frek. Kardiake":"","Temperatura":"","pH (ABG)":"7.488","PaO₂ (ABG)":"","PaCO₂ (ABG)":"46.2","Natriumi":"141.0","Kaliumi":""}},
+  {id:81,date:"E martë, 10 Mars 2026",time:"12:00",note:"Ditë 2 pas goditjes. PC-AC. PCO₂ 47.3, pH 7.442, Na 140.2.",vitals:{"SpO₂ (%)":"","FiO₂ (%)":"","Tensioni Sistol.":"","Tensioni Diastol.":"","Frek. Kardiake":"","Temperatura":"","pH (ABG)":"7.442","PaO₂ (ABG)":"","PaCO₂ (ABG)":"47.3","Natriumi":"140.2","Kaliumi":""}},
+  {id:80,date:"E premte, 7 Mars 2026",time:"07:46",note:"ABG BASELINE NORMAL — para goditjes. PCO₂ 42, pH 7.460, Na 141.2.",vitals:{"SpO₂ (%)":"95","FiO₂ (%)":"","Tensioni Sistol.":"","Tensioni Diastol.":"","Frek. Kardiake":"","Temperatura":"","pH (ABG)":"7.460","PaO₂ (ABG)":"","PaCO₂ (ABG)":"42.0","Natriumi":"141.2","Kaliumi":""}},
+  {id:79,date:"E mërkurë, 5 Mars 2026",time:"12:00",note:"SHTRIMI I PARË — O2 high flow. SpO₂ 93%, Temp 37.1°C. Pneumoni bilaterale.",vitals:{"SpO₂ (%)":"93","FiO₂ (%)":"","Tensioni Sistol.":"","Tensioni Diastol.":"","Frek. Kardiake":"","Temperatura":"37.1","pH (ABG)":"","PaO₂ (ABG)":"","PaCO₂ (ABG)":"","Natriumi":"","Kaliumi":""}},
+];
+
+// ── STATE ─────────────────────────────────────────────────────────────────
+let profile={}, history=[], curVitals=EMPTY(), curTab='vitals';
+let curParam="PaCO₂ (ABG)", mainChart=null, editing=false, clChecked={};
+let editDraft={}, expandedId=null;
+
+
+// ── STORAGE ───────────────────────────────────────────────────────────────
+function lsSave(){
+  localStorage.setItem('icu_p',JSON.stringify(profile));
+  localStorage.setItem('icu_h',JSON.stringify(history));
+}
+function lsLoad(){
+  const p=localStorage.getItem('icu_p');
+  const h=localStorage.getItem('icu_h');
+  if(p) profile=JSON.parse(p);
+  if(h) history=JSON.parse(h);
+  return !!p;
+}
+
+// ── HELPERS ───────────────────────────────────────────────────────────────
+function getStatus(p,v){
+  const r=PARAMS[p];
+  if(!r||v===""||isNaN(v)) return "neutral";
+  const f=parseFloat(v);
+  if(f<r.min||f>r.max) return "alert";
+  if(f<r.min*1.04||f>r.max*0.98) return "warn";
+  return "ok";
+}
+function dotHTML(st,sz=8){
+  const s=st==="alert"?`box-shadow:0 0 7px #f87171`:"";
+  return `<span class="dot" style="width:${sz}px;height:${sz}px;background:${SC[st]};${s}"></span>`;
+}
+
+// ── REGISTER ─────────────────────────────────────────────────────────────
+let rStep=1;
+function rv1(){document.getElementById('nb1').disabled=document.getElementById('r-emri').value.trim().length<2;}
+function rv2(){document.getElementById('nb2').disabled=document.getElementById('r-sp').value.trim().length===0;}
+function gotoStep(s){
+  document.getElementById('step'+rStep).style.display='none';
+  rStep=s;
+  const el=document.getElementById('step'+s);
+  el.style.display='block';
+  [1,2,3].forEach(i=>document.getElementById('s'+i).classList.toggle('done',i<=s));
+  if(s===3){
+    const rows=[['Pacienti',v('r-emri')],['Diagnoza',v('r-diag')||'—'],['Spitali',v('r-sp')],['Dhoma',v('r-dh')||'—'],['Mjeku',v('r-mj')||'—'],['Data',v('r-dn')||'—']];
+    document.getElementById('resume').innerHTML=rows.map(([k,val])=>`<div style="display:flex;justify-content:space-between;margin-bottom:4px"><span style="font-size:11px;color:var(--muted)">${k}</span><span style="font-size:11px;font-weight:600;max-width:60%;text-align:right">${val}</span></div>`).join('');
+  }
+}
+function v(id){return document.getElementById(id).value;}
+function finishReg(){
+  profile={emri:v('r-emri'),ditelindja:v('r-dob'),diagnoza:v('r-diag'),spitali:v('r-sp'),dhoma:v('r-dh'),mjeku:v('r-mj'),telefoni:'',dataNe:v('r-dn')};
+  history=[];
+  lsSave(); startApp();
+}
+function loadDemo(){
+  profile={...DEMO_PROFILE};
+  history=DEMO_HISTORY.map(e=>({...e,vitals:{...e.vitals}}));
+  lsSave(); startApp();
+}
+
+// ── APP ───────────────────────────────────────────────────────────────────
+function startApp(){
+  document.getElementById('register-screen').style.display='none';
+  document.getElementById('app').style.display='block';
+  updateHeader();
+  buildVitalGrid();
+  buildCL();
+  setTab('charts');
+}
+function updateHeader(){
+  document.getElementById('pbadge').textContent=profile.emri||'—';
+  const days=profile.dataNe?Math.floor((new Date()-new Date(profile.dataNe))/86400000):'—';
+  document.getElementById('hsub').textContent=
+    new Date().toLocaleDateString('sq-AL',{weekday:'long',day:'numeric',month:'long'})+
+    ' · '+history.length+' regjistrimi'+(profile.dataNe?' · ditë '+days:'');
+  document.getElementById('ai-sub').textContent='I kalibruar për '+(profile.emri||'pacientin');
+  const alertCount=Object.entries(curVitals).filter(([k,v])=>getStatus(k,v)==='alert').length;
+  const ab=document.getElementById('albadge');
+  if(alertCount>0){ab.style.display='block';ab.textContent='⚠️ '+alertCount;}else ab.style.display='none';
+}
+
+// ── VITAL GRID ────────────────────────────────────────────────────────────
+function buildVitalGrid(){
+  document.getElementById('vital-grid').innerHTML=PK.map(p=>{
+    const r=PARAMS[p];
+    return `<div class="vital-card" id="vc-${p.replace(/[()₂⁺]/g,'_')}">
+      <div class="vital-label"><span class="vital-name">${p}</span><span id="vd-${p.replace(/[()₂⁺]/g,'_')}">${dotHTML('neutral')}</span></div>
+      <input class="vital-input" id="vi-${p.replace(/[()₂⁺]/g,'_')}" type="number" placeholder="—" oninput="vChanged('${p}',this.value)">
+      <div class="vital-range">${r.min}–${r.max} ${r.unit}</div>
+    </div>`;
+  }).join('');
+}
+function pid(p){return p.replace(/[()₂⁺]/g,'_');}
+function vChanged(p,val){
+  curVitals[p]=val;
+  const st=getStatus(p,val);
+  const d=document.getElementById('vd-'+pid(p));
+  if(d) d.innerHTML=dotHTML(st);
+  const inp=document.getElementById('vi-'+pid(p));
+  if(inp) inp.style.color=val?SC[st]:'var(--muted)';
+  const vc=document.getElementById('vc-'+pid(p));
+  if(vc) vc.classList.toggle('alert-border',st==='alert');
+  refreshSubmitBtn();
+  updateHeader();
+}
+function refreshSubmitBtn(){
+  const filled=Object.values(curVitals).filter(v=>v!=='').length;
+  const btn=document.getElementById('submit-btn');
+  btn.disabled=filled===0;
+  if(filled>0){btn.className='submit-btn ready';btn.textContent=`💾 Ruaj Regjistrimin (${filled} parametra)`;}
+  else{btn.className='submit-btn';btn.textContent='Plotëso të paktën një parametër';}
+}
+
+// ── IMAGE UPLOAD & AI EXTRACTION ─────────────────────────────────────────
+function handleDrop(e){
+  e.preventDefault();
+  document.getElementById('upload-area').classList.remove('drag');
+  const f=e.dataTransfer.files[0];
+  if(f&&f.type.startsWith('image/')) handleImgFile(f);
+}
+function handleImgFile(file){
+  if(!file) return;
+  const reader=new FileReader();
+  reader.onload=function(e){
+    const base64=e.target.result.split(',')[1];
+    const dataUrl=e.target.result;
+    const prev=document.getElementById('img-preview');
+    prev.src=dataUrl; prev.style.display='block';
+    extractFromImage(base64, file.type||'image/jpeg');
+  };
+  reader.readAsDataURL(file);
+}
+async function extractFromImage(base64, mimeType){
+  document.getElementById('img-scanning').style.display='flex';
+  document.getElementById('extracted-banner').style.display='none';
+  if(!getApiKey()){
+    document.getElementById('img-scanning').style.display='none';
+    const b=document.getElementById('extracted-banner');
+    b.style.display='flex';b.style.borderColor='rgba(251,191,36,.3)';
+    b.style.background='rgba(251,191,36,.06)';b.style.color='var(--yellow)';
+    document.getElementById('extracted-text').innerHTML='⚠ Nuk ka API key. Shko te <strong>Profili → 🔑</strong> dhe shto Anthropic API Key.';
+    return;
+  }
+  const system=`You are a medical data extractor. You look at medical result images (ABG printouts, ICU monitors, ventilator screens, lab results) and extract numeric values.
+Return ONLY a JSON object in this exact format, with numbers or null:
+{"SpO2":null,"FiO2":null,"SistolicBP":null,"DiastolicBP":null,"HR":null,"Temp":null,"pH":null,"PaO2":null,"PaCO2":null,"Na":null,"K":null}
+Rules: SpO2 is oxygen saturation %, FiO2 is fraction of inspired oxygen %, pH is blood pH (7.xx), PaO2 is arterial oxygen mmHg, PaCO2 is arterial CO2 mmHg, Na is sodium mEq/L, K is potassium mEq/L, Temp is temperature in Celsius. Return ONLY the JSON, no other text.`;
+  try{
+    const res=await fetch('/api/claude',{
+      method:'POST',headers:apiHeaders(),
+      body:JSON.stringify({
+        model:'claude-sonnet-4-20250514',max_tokens:500,
+        system,
+        messages:[{role:'user',content:[
+          {type:'image',source:{type:'base64',media_type:mimeType,data:base64}},
+          {type:'text',text:'Extract all visible medical values from this image and return only JSON.'}
+        ]}]
+      })
+    });
+    const d=await res.json();
+    if(d.error){throw new Error(d.error.message);}
+    const txt=d.content?.[0]?.text||'';
+    const match=txt.match(/\{[\s\S]*?\}/);
+    if(match){
+      const vals=JSON.parse(match[0]);
+      applyExtracted(vals);
+    } else throw new Error('No JSON in response: '+txt.slice(0,100));
+  } catch(err){
+    document.getElementById('img-scanning').style.display='none';
+    const banner=document.getElementById('extracted-banner');
+    banner.style.display='flex';banner.style.borderColor='rgba(248,113,113,.3)';
+    banner.style.background='rgba(248,113,113,.06)';banner.style.color='var(--red)';
+    document.getElementById('extracted-text').textContent='Nuk u mundën të ekstraktohen vlera: '+err.message+'. Shkruaj manualisht.';
+  }
+}
+function applyExtracted(vals){
+  document.getElementById('img-scanning').style.display='none';
+  const map={
+    "SpO₂ (%)":vals.SpO2,"FiO₂ (%)":vals.FiO2,
+    "Tensioni Sistol.":vals.SistolicBP,"Tensioni Diastol.":vals.DiastolicBP,
+    "Frek. Kardiake":vals.HR,"Temperatura":vals.Temp,
+    "pH (ABG)":vals.pH,"PaO₂ (ABG)":vals.PaO2,"PaCO₂ (ABG)":vals.PaCO2,
+    "Natriumi":vals.Na,"Kaliumi":vals.K
+  };
+  const found=[];
+  Object.entries(map).forEach(([param,val])=>{
+    if(val!==null&&val!==undefined){
+      curVitals[param]=String(val);
+      const inp=document.getElementById('vi-'+pid(param));
+      if(inp){inp.value=val;vChanged(param,String(val));}
+      found.push(param);
+    }
+  });
+  const banner=document.getElementById('extracted-banner');
+  banner.style.borderColor='rgba(52,211,153,.25)';
+  banner.style.background='rgba(52,211,153,.08)';
+  banner.style.color='var(--green)';
+  banner.style.display='flex';
+  document.getElementById('extracted-text').textContent=
+    found.length>0?`✅ ${found.length} vlera u ngarkuan: ${found.join(', ')}`:'Nuk u gjetën vlera numerike në imazh.';
+  refreshSubmitBtn();
+}
+
+// ── SAVE ENTRY ────────────────────────────────────────────────────────────
+function saveEntry(){
+  const filled=Object.values(curVitals).filter(v=>v!=='').length;
+  if(!filled) return;
+  const now=new Date();
+  history.unshift({
+    id:Date.now(),
+    date:now.toLocaleDateString('sq-AL',{weekday:'long',day:'numeric',month:'long',year:'numeric'}),
+    time:now.toLocaleTimeString('sq-AL',{hour:'2-digit',minute:'2-digit'}),
+    vitals:{...curVitals},
+    note:document.getElementById('vital-note').value.trim()
+  });
+  lsSave();
+  curVitals=EMPTY();
+  PK.forEach(p=>{
+    const inp=document.getElementById('vi-'+pid(p));
+    if(inp){inp.value='';inp.style.color='var(--muted)';}
+    const d=document.getElementById('vd-'+pid(p));
+    if(d) d.innerHTML=dotHTML('neutral');
+    const vc=document.getElementById('vc-'+pid(p));
+    if(vc) vc.classList.remove('alert-border');
+  });
+  document.getElementById('vital-note').value='';
+  document.getElementById('img-preview').style.display='none';
+  document.getElementById('extracted-banner').style.display='none';
+  document.getElementById('img-scanning').style.display='none';
+  const btn=document.getElementById('submit-btn');
+  btn.className='submit-btn saved'; btn.textContent='✓ Regjistrim u ruajt';
+  setTimeout(()=>{btn.className='submit-btn';btn.disabled=true;btn.textContent='Plotëso të paktën një parametër';},2500);
+  updateHeader();
+}
+
+// ── TABS ─────────────────────────────────────────────────────────────────
+function setTab(tab){
+  ['vitals','charts','history','ai','profile'].forEach(t=>{
+    document.getElementById('tab-'+t).style.display=t===tab?'block':'none';
+  });
+  document.querySelectorAll('.tab').forEach((el,i)=>{
+    el.classList.toggle('active',['vitals','charts','history','ai','profile'][i]===tab);
+  });
+  curTab=tab;
+  if(tab==='charts') setTimeout(renderCharts,50); // wait for display:block
+  if(tab==='history') renderHistory();
+  if(tab==='profile') renderProfile();
+}
+
+// ── CHARTS ────────────────────────────────────────────────────────────────
+function getChartData(p){
+  return [...history].reverse()
+    .map(e=>({label:e.date.split(',')[0]+' '+e.time,value:e.vitals[p]!==''?parseFloat(e.vitals[p]):null}))
+    .filter(d=>d.value!==null);
+}
+function renderCharts(){
+  const enough=history.length>=2;
+  document.getElementById('no-chart-msg').style.display=enough?'none':'block';
+  document.getElementById('chart-content').style.display=enough?'block':'none';
+  if(!enough) return;
+  // pills
+  document.getElementById('param-pills').innerHTML=PK.map(p=>{
+    const has=history.some(e=>e.vitals[p]!=='');
+    const isS=p===curParam;
+    const col=PARAMS[p].color;
+    return `<button class="param-pill${isS?' active':''}" ${!has?'disabled':''}
+      style="${isS?`border-color:${col};color:${col};background:${col}22`:''}"
+      onclick="selParam('${p}')">${p}</button>`;
+  }).join('');
+  drawMainChart();
+  drawSparks();
+}
+function selParam(p){curParam=p;renderCharts();}
+function drawMainChart(){
+  const data=getChartData(curParam);
+  const r=PARAMS[curParam];
+  const col=r.color;
+  document.getElementById('chart-title').textContent=curParam;
+  document.getElementById('chart-sub').textContent=`Normal: ${r.min}–${r.max} ${r.unit}`;
+  document.getElementById('chart-latest').textContent=data.length?data[data.length-1].value:'—';
+  document.getElementById('chart-latest').style.color=col;
+  if(!data.length) return;
+  const vals=data.map(d=>d.value);
+  const pad=(Math.max(...vals)-Math.min(...vals))*0.3||1;
+  const canvas=document.getElementById('main-chart');
+  if(mainChart){mainChart.destroy();mainChart=null;}
+  mainChart=new Chart(canvas,{
+    type:'line',
+    data:{labels:data.map(d=>d.label),datasets:[{
+      data:vals,borderColor:col,borderWidth:2.5,
+      pointBackgroundColor:col,pointRadius:4,pointHoverRadius:7,
+      tension:.35,fill:false
+    }]},
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      animation:{duration:300},
+      plugins:{
+        legend:{display:false},
+        tooltip:{callbacks:{label:ctx=>`${ctx.raw} ${r.unit}`}}
+      },
+      scales:{
+        x:{ticks:{color:'#4a6080',font:{size:9},maxRotation:30},grid:{display:false}},
+        y:{
+          min:Math.max(0,Math.min(...vals)-pad),
+          max:Math.max(...vals)+pad,
+          ticks:{color:'#4a6080',font:{size:9}},
+          grid:{color:'rgba(26,39,64,.6)'},
+          afterDataLimits(scale){
+            scale.max=Math.max(scale.max,r.max+pad*0.5);
+            scale.min=Math.min(scale.min,r.min-pad*0.5);
+          }
+        }
+      }
+    },
+    plugins:[{
+      id:'reflines',
+      afterDraw(chart){
+        const{ctx,chartArea:{left,right},scales:{y}}=chart;
+        [r.max,r.min].forEach(ref=>{
+          const yp=y.getPixelForValue(ref);
+          if(yp<chart.chartArea.top||yp>chart.chartArea.bottom) return;
+          ctx.save();ctx.beginPath();
+          ctx.strokeStyle='rgba(251,191,36,.5)';ctx.lineWidth=1;
+          ctx.setLineDash([5,4]);ctx.moveTo(left,yp);ctx.lineTo(right,yp);
+          ctx.stroke();ctx.restore();
+        });
+      }
+    }]
+  });
+}
+function drawSparks(){
+  const sg=document.getElementById('spark-grid');
+  let html='';
+  PK.forEach(p=>{
+    const data=[...history].reverse().map(e=>e.vitals[p]!==''?parseFloat(e.vitals[p]):null).filter(v=>v!==null);
+    if(data.length<2) return;
+    const latest=data[data.length-1];
+    const st=getStatus(p,latest);
+    const col=PARAMS[p].color;
+    const isS=p===curParam;
+    html+=`<div class="spark-card" onclick="selParam('${p}')"
+      style="${isS?`background:${col}18;border-color:${col}55`:''}">
+      <div class="vital-label"><span class="vital-name">${p}</span>${dotHTML(st,6)}</div>
+      <div class="spark-val" style="color:${SC[st]}">${latest}</div>
+      <div class="spark-wrap"><canvas id="spk-${pid(p)}"></canvas></div>
+    </div>`;
+  });
+  sg.innerHTML=html;
+  // draw sparks after DOM update
+  setTimeout(()=>{
+    PK.forEach(p=>{
+      const el=document.getElementById('spk-'+pid(p));
+      if(!el) return;
+      const data=[...history].reverse().map(e=>e.vitals[p]!==''?parseFloat(e.vitals[p]):null).filter(v=>v!==null);
+      if(data.length<2) return;
+      new Chart(el.getContext('2d'),{
+        type:'line',
+        data:{labels:data.map((_,i)=>i),datasets:[{data,borderColor:PARAMS[p].color,borderWidth:1.5,pointRadius:0,tension:.35}]},
+        options:{responsive:true,maintainAspectRatio:false,animation:{duration:0},plugins:{legend:{display:false},tooltip:{enabled:false}},scales:{x:{display:false},y:{display:false}}}
+      });
+    });
+  },10);
+}
+
+// ── HISTORY ───────────────────────────────────────────────────────────────
+function renderHistory(){
+  document.getElementById('hist-count').textContent=history.length+' regjistrimi';
+  const list=document.getElementById('hist-list');
+  if(!history.length){list.innerHTML='<div class="empty"><div class="empty-icon">📂</div>Asnjë regjistrim ende.<br><small>Plotëso parametrat dhe shtyp "Ruaj".</small></div>';return;}
+  list.innerHTML=history.map(e=>{
+    const alerts=Object.entries(e.vitals).filter(([k,v])=>getStatus(k,v)==='alert');
+    const warns=Object.entries(e.vitals).filter(([k,v])=>getStatus(k,v)==='warn');
+    const filled=Object.entries(e.vitals).filter(([,v])=>v!=='');
+    const isOpen=expandedId===e.id;
+    const ost=alerts.length?'alert':warns.length?'warn':'ok';
+    let detail='';
+    if(isOpen){
+      const vh=filled.map(([param,val])=>{
+        const s=getStatus(param,val);
+        return `<div class="hist-vital" style="border-color:${s==='alert'?'rgba(248,113,113,.35)':s==='warn'?'rgba(251,191,36,.25)':'var(--border)'}">
+          <div class="hist-vital-name">${param}</div>
+          <div class="hist-vital-val" style="color:${SC[s]}">${val} ${dotHTML(s,5)}</div>
+        </div>`;
+      }).join('');
+      detail=`<div class="hist-detail">
+        ${e.note?`<div class="note-bar">📝 ${e.note}</div>`:''}
+        <div class="hist-vitals">${vh}</div>
+        <button class="del-btn" onclick="delEntry(${e.id},event)">🗑 Fshi</button>
+      </div>`;
+    }
+    return `<div class="hist-item" style="${ost==='alert'?'border-color:rgba(248,113,113,.3)':''}">
+      <div class="hist-header" onclick="toggleHist(${e.id})">
+        ${dotHTML(ost,9)}
+        <div style="flex:1">
+          <div style="font-weight:600;font-size:12px">${e.date}</div>
+          <div style="font-size:10px;color:var(--muted);margin-top:1px">
+            ${e.time} · ${filled.length} parametra
+            ${alerts.length?`<span style="color:var(--red)"> · ⚠ ${alerts.length} alert</span>`:''}
+            ${!alerts.length&&warns.length?`<span style="color:var(--yellow)"> · ${warns.length} kufitar</span>`:''}
+          </div>
+        </div>
+        <span style="color:var(--muted);font-size:12px;display:inline-block;transform:${isOpen?'rotate(180deg)':'none'};transition:transform .2s">▾</span>
+      </div>
+      ${detail}
+    </div>`;
+  }).join('');
+}
+function toggleHist(id){expandedId=expandedId===id?null:id;renderHistory();}
+function delEntry(id,e){e.stopPropagation();history=history.filter(h=>h.id!==id);if(expandedId===id)expandedId=null;lsSave();renderHistory();updateHeader();}
+
+// ── AI ────────────────────────────────────────────────────────────────────
+function setQ(q){document.getElementById('ai-q').value=q;}
+async function askAI(){
+  const q=document.getElementById('ai-q').value.trim();
+  if(!q) return;
+  const btn=document.getElementById('ai-btn');
+  btn.disabled=true;btn.textContent='...';
+  const respEl=document.getElementById('ai-resp');
+  respEl.style.display='none';
+  if(!getApiKey()){
+    respEl.innerHTML=noKeyBanner();respEl.style.display='block';
+    btn.disabled=false;btn.textContent='Pyet';return;
+  }
+  const sum=Object.entries(curVitals).filter(([,v])=>v!=='').map(([k,v])=>`${k}: ${v}`).join(', ')||'nuk janë vendosur';
+  try{
+    const res=await fetch('/api/claude',{
+      method:'POST',headers:apiHeaders(),
+      body:JSON.stringify({
+        model:'claude-sonnet-4-20250514',max_tokens:1000,
+        system:`Ti je asistent mjekësor për familjarët e pacientit ${profile.emri||''}${profile.diagnoza?', diagnoza: '+profile.diagnoza:''}${profile.spitali?', '+profile.spitali:''}. Shpjego qartë, pa shumë zhargon. Përfundo me: "Nëse keni shqetësime urgjente, kontaktoni stafin mjekësor." Përgjigju GJITHMONË në shqip. Parametrat aktualë: ${sum}.`,
+        messages:[{role:'user',content:q}]
+      })
+    });
+    const d=await res.json();
+    if(d.error) throw new Error(d.error.message);
+    respEl.textContent=d.content?.[0]?.text||'Nuk u mor përgjigje.';
+    respEl.style.display='block';
+  }catch(e){
+    respEl.textContent='Gabim: '+e.message;
+    respEl.style.display='block';
+  }
+  btn.disabled=false;btn.textContent='Pyet';
+}
+
+// ── API KEY ───────────────────────────────────────────────────────────────
+function getApiKey(){return localStorage.getItem('icu_apikey')||'';}
+function saveApiKey(){
+  const k=document.getElementById('api-key-input').value.trim();
+  if(!k){alert('Vendos API key-n.');return;}
+  localStorage.setItem('icu_apikey',k);
+  document.getElementById('api-key-status').innerHTML='<span style="color:var(--green)">✓ Key u ruajt</span>';
+  setTimeout(()=>document.getElementById('api-key-status').textContent='',2000);
+}
+function clearApiKey(){
+  localStorage.removeItem('icu_apikey');
+  document.getElementById('api-key-input').value='';
+  document.getElementById('api-key-status').innerHTML='<span style="color:var(--muted)">Key u fshi</span>';
+}
+function apiKeyChanged(){}
+function toggleApiVis(){
+  const inp=document.getElementById('api-key-input');
+  const btn=document.getElementById('api-vis-btn');
+  if(inp.type==='password'){inp.type='text';btn.textContent='Fshih';}
+  else{inp.type='password';btn.textContent='Shfaq';}
+}
+function renderApiKeyField(){
+  const k=getApiKey();
+  const inp=document.getElementById('api-key-input');
+  if(inp){
+    inp.value=k?k:'';
+    const status=document.getElementById('api-key-status');
+    if(status) status.innerHTML=k?'<span style="color:var(--green)">✓ Key aktive</span>':'<span style="color:var(--yellow)">⚠ Nuk ka API key — AI dhe ekstraktimi nuk funksionojnë</span>';
+  }
+}
+function apiHeaders(){
+  const k=getApiKey();
+  const h={'Content-Type':'application/json'};
+  
+  return h;
+}
+function noKeyBanner(){
+  return '<span style="color:var(--yellow)">⚠ Nuk ka API key. Shko te Profili → 🔑 dhe shto Anthropic API Key.</span>';
+}
+
+// ── API KEY ───────────────────────────────────────────────────────────────
+
+const PROF_FIELDS=[['emri','Emri i plotë','text'],['ditelindja','Data e lindjes','date'],['diagnoza','Diagnoza','text'],['spitali','Spitali','text'],['dhoma','Dhoma / Reparto','text'],['mjeku','Mjeku','text'],['telefoni','Telefoni','tel'],['dataNe','Data e shtrimit','date']];
+function renderProfile(){
+  const dob=profile.ditelindja?new Date(profile.ditelindja).toLocaleDateString('sq-AL'):'—';
+  const age=profile.ditelindja?new Date().getFullYear()-new Date(profile.ditelindja).getFullYear():'—';
+  document.getElementById('pn').textContent=profile.emri||'—';
+  document.getElementById('pa').textContent=`${age} vjeç · L. ${dob}`;
+  document.getElementById('pd').textContent=profile.diagnoza||'—';
+  const days=profile.dataNe?Math.floor((new Date()-new Date(profile.dataNe))/86400000):'—';
+  document.getElementById('st-days').textContent=days;
+  document.getElementById('st-recs').textContent=history.length;
+  document.getElementById('st-al').textContent=history.filter(e=>Object.entries(e.vitals).some(([k,vv])=>getStatus(k,vv)==='alert')).length;
+  setTimeout(renderApiKeyField,50);
+  document.getElementById('prof-fields').innerHTML=PROF_FIELDS.map(([k,l,t])=>`
+    <div class="field-group"><div class="field-label">${l}</div>
+    <input class="field-input" id="pf-${k}" type="${t}" value="${editing?editDraft[k]||'':profile[k]||''}" ${editing?'':'disabled'} oninput="editDraft['${k}']=this.value"></div>
+  `).join('');
+}
+function toggleEdit(){
+  if(editing){
+    Object.keys(editDraft).forEach(k=>profile[k]=editDraft[k]);
+    lsSave();editing=false;
+    document.getElementById('edit-btn').textContent='✏️ Ndrysho';
+    document.getElementById('edit-btn').classList.remove('active');
+    document.getElementById('cancel-edit-btn').style.display='none';
+  } else {
+    editDraft={...profile};editing=true;
+    document.getElementById('edit-btn').textContent='✓ Ruaj';
+    document.getElementById('edit-btn').classList.add('active');
+    document.getElementById('cancel-edit-btn').style.display='block';
+  }
+  renderProfile();updateHeader();
+}
+function cancelEdit(){editing=false;editDraft={};document.getElementById('edit-btn').textContent='✏️ Ndrysho';document.getElementById('edit-btn').classList.remove('active');document.getElementById('cancel-edit-btn').style.display='none';renderProfile();}
+function exportData(){
+  const blob=new Blob([JSON.stringify({profile,history,exported:new Date().toISOString()},null,2)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+  a.download=`icu-backup-${new Date().toISOString().slice(0,10)}.json`;a.click();
+}
+function doLogout(){if(!confirm('Fillo me pacient të ri? Të dhënat do të fshihen.')) return;localStorage.removeItem('icu_p');localStorage.removeItem('icu_h');location.reload();}
+
+// ── CHECKLIST ─────────────────────────────────────────────────────────────
+function buildCL(){
+  document.getElementById('cl-items').innerHTML=CL_ITEMS.map((item,i)=>`
+    <div class="cl-item${clChecked[i]?' checked':''}" onclick="togCL(${i})">
+      <div class="cl-box${clChecked[i]?' checked':''}">${clChecked[i]?'<span style="color:#fff;font-size:10px;font-weight:700">✓</span>':''}</div>
+      <span class="cl-text${clChecked[i]?' checked':''}">${item}</span>
+    </div>`).join('');
+  const done=Object.values(clChecked).filter(Boolean).length;
+  document.getElementById('cl-count').textContent=`${done}/${CL_ITEMS.length} pyetje të diskutuara`;
+}
+function togCL(i){clChecked[i]=!clChecked[i];buildCL();}
+function openCL(){document.getElementById('cl-modal').classList.add('open');}
+function closeCL(){document.getElementById('cl-modal').classList.remove('open');}
+
+// ── INIT ─────────────────────────────────────────────────────────────────
+document.getElementById('r-dn').value=new Date().toISOString().split('T')[0];
+if(lsLoad()&&profile.emri) startApp();
+</script>
+</body>
+</html>
