@@ -130,7 +130,7 @@ input::placeholder{color:#1e3050}
 .back-btn{flex:1;padding:11px;background:transparent;border:1px solid var(--border);border-radius:11px;color:var(--muted);font-weight:600;font-size:13px;cursor:pointer;font-family:inherit}
 .next-btn{flex:2;padding:11px;border:none;border-radius:11px;color:#fff;font-weight:700;font-size:13px;cursor:pointer;font-family:inherit;background:linear-gradient(135deg,var(--accent),var(--purple))}
 .next-btn:disabled{background:var(--border);color:var(--muted);cursor:not-allowed}
-.demo-link{width:100%;margin-top:11px;background:transparent;border:none;color:var(--accent);font-size:11px;cursor:pointer;text-decoration:underline;padding:4px 0;font-family:inherit}
+
 .resume-box{background:var(--dim);border:1px solid var(--border);border-radius:10px;padding:13px;margin-top:4px}
 
 /* CHECKLIST MODAL */
@@ -164,11 +164,10 @@ input::placeholder{color:#1e3050}
       <div id="step1" class="fade">
         <div style="font-size:16px;font-weight:700;margin-bottom:3px">👤 Të dhënat e pacientit</div>
         <div style="font-size:12px;color:var(--muted);margin-bottom:18px">Emri dhe informacioni bazë</div>
-        <div class="field-group"><div class="field-label">Emri i plotë</div><input class="field-input" id="r-emri" placeholder="p.sh. Adriatik Beqiraj" oninput="rv1()"></div>
+        <div class="field-group"><div class="field-label">Emri i plotë</div><input class="field-input" id="r-emri" placeholder="p.sh. Agim Beqiri" oninput="rv1()"></div>
         <div class="field-group"><div class="field-label">Data e lindjes</div><input class="field-input" id="r-dob" type="date"></div>
         <div class="field-group"><div class="field-label">Diagnoza kryesore</div><input class="field-input" id="r-diag" placeholder="p.sh. Pneumoni bilaterale"></div>
         <div class="reg-btns"><button class="next-btn" id="nb1" onclick="gotoStep(2)" disabled>Vazhdo →</button></div>
-        <button class="demo-link" onclick="loadDemo()">Ngarko të dhënat e Adriatikut (demo) →</button>
       </div>
       <div id="step2" style="display:none">
         <div style="font-size:16px;font-weight:700;margin-bottom:3px">🏥 Informacioni spitalor</div>
@@ -321,9 +320,17 @@ input::placeholder{color:#1e3050}
         <button id="cancel-edit-btn" style="display:none;width:100%;margin-top:4px;background:transparent;border:1px solid var(--border);border-radius:9px;padding:8px;color:var(--muted);font-size:12px;cursor:pointer;font-family:inherit" onclick="cancelEdit()">Anulo</button>
       </div>
       <div class="card" style="margin-top:10px;border-color:rgba(129,140,248,.25)">
-        <div style="font-size:13px;font-weight:700;margin-bottom:4px">🔑 Lidhja me AI</div>
-        <div style="font-size:11px;color:var(--green);margin-bottom:4px">✓ API key është konfiguruar në server (Vercel)</div>
-        <div style="font-size:11px;color:var(--muted);line-height:1.5">Ekstraktimi nga foto dhe asistenti AI janë aktive. Key-i nuk ruhet në telefon — është i sigurt në server.</div>
+        <div style="font-size:13px;font-weight:700;margin-bottom:4px">🔑 Anthropic API Key</div>
+        <div style="font-size:11px;color:var(--muted);margin-bottom:12px;line-height:1.5">Nevojitet për AI ekstraktim nga foto dhe asistentin. Merr falas nga <span style="color:var(--accent)">console.anthropic.com</span>. Ruhet vetëm në telefonin tënd.</div>
+        <div style="position:relative">
+          <input class="field-input" id="api-key-input" type="password" placeholder="sk-ant-api03-..." style="padding-right:70px" oninput="apiKeyChanged()">
+          <button onclick="toggleApiVis()" style="position:absolute;right:8px;top:50%;transform:translateY(-50%);background:transparent;border:none;color:var(--muted);font-size:11px;cursor:pointer;font-family:inherit" id="api-vis-btn">Shfaq</button>
+        </div>
+        <div style="display:flex;gap:8px;margin-top:8px">
+          <button onclick="saveApiKey()" style="flex:1;padding:9px;background:linear-gradient(135deg,var(--accent),var(--purple));border:none;border-radius:9px;color:#fff;font-weight:700;font-size:12px;cursor:pointer;font-family:inherit">💾 Ruaj Key-n</button>
+          <button onclick="clearApiKey()" style="padding:9px 12px;background:transparent;border:1px solid var(--border);border-radius:9px;color:var(--muted);font-size:12px;cursor:pointer;font-family:inherit">Fshi</button>
+        </div>
+        <div id="api-key-status" style="margin-top:8px;font-size:11px;color:var(--muted)"></div>
       </div>
       <div class="card" style="margin-top:10px;border-color:rgba(248,113,113,.2)">
         <div style="font-size:12px;font-weight:700;color:var(--red);margin-bottom:10px">⚠️ Zona e Rrezikshme</div>
@@ -367,40 +374,6 @@ const CL_ITEMS=["Si ishte nata e kaluar? A pati ndonjë incident?","A ka ndryshi
 const SC={ok:"#34d399",warn:"#fbbf24",alert:"#f87171",neutral:"#4a6080"};
 
 // ── DEMO DATA ─────────────────────────────────────────────────────────────
-const DEMO_PROFILE={emri:"Adriatik Beqiraj",ditelindja:"1946-12-20",diagnoza:"Insuficiencë respiratore + Pneumoni Bilaterale + Goditje cerebrale",spitali:"Spitali Ndërkombëtar",dhoma:"ICU",mjeku:"",telefoni:"",dataNe:"2026-03-05"};
-const DEMO_HISTORY=[
-  {id:101,date:"E enjte, 2 Prill 2026",time:"00:30",note:"VC-SIMV Pplat 43-48 i qëndrueshëm 2.5h. PIP 47-48. SpO₂ 94-96%. Alarm.",vitals:{"SpO₂ (%)":"96","FiO₂ (%)":"30","Tensioni Sistol.":"113","Tensioni Diastol.":"62","Frek. Kardiake":"77","Temperatura":"","pH (ABG)":"","PaO₂ (ABG)":"","PaCO₂ (ABG)":"","Natriumi":"","Kaliumi":""}},
-  {id:100,date:"E mërkurë, 1 Prill 2026",time:"22:09",note:"VC-SIMV VT 480 — Pplat 44-45, SpO₂ 94% me rënie.",vitals:{"SpO₂ (%)":"94","FiO₂ (%)":"30","Tensioni Sistol.":"121","Tensioni Diastol.":"64","Frek. Kardiake":"98","Temperatura":"","pH (ABG)":"","PaO₂ (ABG)":"","PaCO₂ (ABG)":"","Natriumi":"","Kaliumi":""}},
-  {id:99,date:"E hënë, 30 Mars 2026",time:"15:39",note:"PC-BIPAP pas bronkoskopisë. PIP 25→38. RR 19.",vitals:{"SpO₂ (%)":"94","FiO₂ (%)":"35","Tensioni Sistol.":"101","Tensioni Diastol.":"60","Frek. Kardiake":"97","Temperatura":"","pH (ABG)":"","PaO₂ (ABG)":"","PaCO₂ (ABG)":"","Natriumi":"","Kaliumi":""}},
-  {id:98,date:"E shtunë, 28 Mars 2026",time:"21:44",note:"ABG mbrëmje — SALLA. PCO₂ në rritje.",vitals:{"SpO₂ (%)":"94","FiO₂ (%)":"28","Tensioni Sistol.":"","Tensioni Diastol.":"","Frek. Kardiake":"","Temperatura":"","pH (ABG)":"7.424","PaO₂ (ABG)":"70.6","PaCO₂ (ABG)":"48.2","Natriumi":"131.9","Kaliumi":"4.66"}},
-  {id:97,date:"E shtunë, 28 Mars 2026",time:"05:24",note:"ABG mëngjes — Laktat 1.2 vlera më e mirë!",vitals:{"SpO₂ (%)":"96","FiO₂ (%)":"28","Tensioni Sistol.":"","Tensioni Diastol.":"","Frek. Kardiake":"","Temperatura":"","pH (ABG)":"7.461","PaO₂ (ABG)":"78.3","PaCO₂ (ABG)":"44.6","Natriumi":"133.1","Kaliumi":"4.49"}},
-  {id:96,date:"E premte, 27 Mars 2026",time:"20:00",note:"Dita më e mirë — alkalozia u zgjidh, Ca normalizua, glukoza 238→129.",vitals:{"SpO₂ (%)":"96","FiO₂ (%)":"28","Tensioni Sistol.":"","Tensioni Diastol.":"","Frek. Kardiake":"","Temperatura":"","pH (ABG)":"7.440","PaO₂ (ABG)":"78.5","PaCO₂ (ABG)":"47.4","Natriumi":"134.0","Kaliumi":"4.68"}},
-  {id:95,date:"E premte, 27 Mars 2026",time:"10:57",note:"Glukoza 238 🚨 spike kritik. RR 33/min takipne. Na 132.",vitals:{"SpO₂ (%)":"96","FiO₂ (%)":"28","Tensioni Sistol.":"129","Tensioni Diastol.":"57","Frek. Kardiake":"79","Temperatura":"36.4","pH (ABG)":"7.434","PaO₂ (ABG)":"70.7","PaCO₂ (ABG)":"45.6","Natriumi":"132.0","Kaliumi":"4.35"}},
-  {id:94,date:"E enjte, 26 Mars 2026",time:"20:23",note:"pH normalizuar nga 7.50. Na 130.7 ⚠️ hiponatremi.",vitals:{"SpO₂ (%)":"94","FiO₂ (%)":"28","Tensioni Sistol.":"140","Tensioni Diastol.":"56","Frek. Kardiake":"83","Temperatura":"","pH (ABG)":"7.448","PaO₂ (ABG)":"78.7","PaCO₂ (ABG)":"46.3","Natriumi":"130.7","Kaliumi":"4.68"}},
-  {id:93,date:"E enjte, 26 Mars 2026",time:"07:46",note:"Regjistrimi i parë me ventilator — alkalozë pH 7.50. Ferritina 906.",vitals:{"SpO₂ (%)":"95","FiO₂ (%)":"28","Tensioni Sistol.":"127","Tensioni Diastol.":"53","Frek. Kardiake":"72","Temperatura":"36.5","pH (ABG)":"7.500","PaO₂ (ABG)":"69.8","PaCO₂ (ABG)":"44.2","Natriumi":"135.4","Kaliumi":"4.19"}},
-  {id:92,date:"E mërkurë, 25 Mars 2026",time:"11:48",note:"Ditë 21. SPN-CPAP FiO₂ 28%. SpO₂ 95%. Sëmundja menaxhohet.",vitals:{"SpO₂ (%)":"95","FiO₂ (%)":"28","Tensioni Sistol.":"","Tensioni Diastol.":"","Frek. Kardiake":"72","Temperatura":"","pH (ABG)":"7.402","PaO₂ (ABG)":"80.6","PaCO₂ (ABG)":"53.6","Natriumi":"","Kaliumi":""}},
-  {id:91,date:"E martë, 24 Mars 2026",time:"19:27",note:"POST-TRAKEOSTOMI ✅ — PCO₂ normalizua! pH 7.439, Na 137.3.",vitals:{"SpO₂ (%)":"95","FiO₂ (%)":"28","Tensioni Sistol.":"","Tensioni Diastol.":"","Frek. Kardiake":"","Temperatura":"","pH (ABG)":"7.439","PaO₂ (ABG)":"","PaCO₂ (ABG)":"44.3","Natriumi":"137.3","Kaliumi":""}},
-  {id:90,date:"E martë, 24 Mars 2026",time:"13:43",note:"3h pas trakeostomisë — PCO₂ 68→61 duke zbritur.",vitals:{"SpO₂ (%)":"","FiO₂ (%)":"","Tensioni Sistol.":"","Tensioni Diastol.":"","Frek. Kardiake":"","Temperatura":"","pH (ABG)":"","PaO₂ (ABG)":"","PaCO₂ (ABG)":"61.0","Natriumi":"","Kaliumi":""}},
-  {id:89,date:"E hënë, 23 Mars 2026",time:"13:45",note:"KRIZË — PCO₂ 57.5, pH 7.375. Trakeostomi ora 11:00.",vitals:{"SpO₂ (%)":"95","FiO₂ (%)":"","Tensioni Sistol.":"","Tensioni Diastol.":"","Frek. Kardiake":"82","Temperatura":"","pH (ABG)":"7.375","PaO₂ (ABG)":"","PaCO₂ (ABG)":"57.5","Natriumi":"127.0","Kaliumi":""}},
-  {id:88,date:"E diel, 22 Mars 2026",time:"22:48",note:"ABG natë — PCO₂ 48.8, PO₂ 62.5. RR 30. Na 128.1.",vitals:{"SpO₂ (%)":"95","FiO₂ (%)":"","Tensioni Sistol.":"","Tensioni Diastol.":"","Frek. Kardiake":"85","Temperatura":"","pH (ABG)":"7.459","PaO₂ (ABG)":"62.5","PaCO₂ (ABG)":"48.8","Natriumi":"128.1","Kaliumi":"5.05"}},
-  {id:87,date:"E diel, 22 Mars 2026",time:"17:51",note:"ABG pasdite — PCO₂ 51.4 ⚠️ Na 127.6 kritike. Laktat 1.1.",vitals:{"SpO₂ (%)":"93","FiO₂ (%)":"","Tensioni Sistol.":"","Tensioni Diastol.":"","Frek. Kardiake":"77","Temperatura":"","pH (ABG)":"7.409","PaO₂ (ABG)":"82.3","PaCO₂ (ABG)":"51.4","Natriumi":"127.6","Kaliumi":"4.60"}},
-  {id:86,date:"E diel, 22 Mars 2026",time:"11:05",note:"Paradoksi — SpO₂ 95% ok por PO₂ 65 dhe Na 128.7. Monitor false.",vitals:{"SpO₂ (%)":"95","FiO₂ (%)":"","Tensioni Sistol.":"","Tensioni Diastol.":"","Frek. Kardiake":"63","Temperatura":"","pH (ABG)":"7.476","PaO₂ (ABG)":"65.0","PaCO₂ (ABG)":"45.8","Natriumi":"128.7","Kaliumi":""}},
-  {id:85,date:"E premte, 20 Mars 2026",time:"12:00",note:"Ditë 16. SpO₂ 95%, O2 3L. Na 129.6, PCO₂ 44.9. Plateau.",vitals:{"SpO₂ (%)":"95","FiO₂ (%)":"","Tensioni Sistol.":"","Tensioni Diastol.":"","Frek. Kardiake":"","Temperatura":"","pH (ABG)":"7.460","PaO₂ (ABG)":"","PaCO₂ (ABG)":"44.9","Natriumi":"129.6","Kaliumi":""}},
-  {id:84,date:"E martë, 17 Mars 2026",time:"12:00",note:"Ditë 1 post-ekstubacion — PCO₂ 33.3 vlera më e ulët! pH 7.479.",vitals:{"SpO₂ (%)":"95","FiO₂ (%)":"","Tensioni Sistol.":"","Tensioni Diastol.":"","Frek. Kardiake":"","Temperatura":"","pH (ABG)":"7.479","PaO₂ (ABG)":"87.0","PaCO₂ (ABG)":"33.3","Natriumi":"133.3","Kaliumi":""}},
-  {id:83,date:"E hënë, 16 Mars 2026",time:"12:00",note:"EKSTUBACION ✅ — Ditë 12. PCO₂ 36.5, pH 7.419, Na 139.1.",vitals:{"SpO₂ (%)":"94","FiO₂ (%)":"","Tensioni Sistol.":"","Tensioni Diastol.":"","Frek. Kardiake":"","Temperatura":"","pH (ABG)":"7.419","PaO₂ (ABG)":"","PaCO₂ (ABG)":"36.5","Natriumi":"139.1","Kaliumi":""}},
-  {id:82,date:"E enjte, 12 Mars 2026",time:"12:00",note:"Ditë 8 i intubuar. PCO₂ 46.2, pH 7.488, Na 141. Antibiotikë.",vitals:{"SpO₂ (%)":"","FiO₂ (%)":"","Tensioni Sistol.":"","Tensioni Diastol.":"","Frek. Kardiake":"","Temperatura":"","pH (ABG)":"7.488","PaO₂ (ABG)":"","PaCO₂ (ABG)":"46.2","Natriumi":"141.0","Kaliumi":""}},
-  {id:81,date:"E martë, 10 Mars 2026",time:"12:00",note:"Ditë 2 pas goditjes. PC-AC. PCO₂ 47.3, pH 7.442, Na 140.2.",vitals:{"SpO₂ (%)":"","FiO₂ (%)":"","Tensioni Sistol.":"","Tensioni Diastol.":"","Frek. Kardiake":"","Temperatura":"","pH (ABG)":"7.442","PaO₂ (ABG)":"","PaCO₂ (ABG)":"47.3","Natriumi":"140.2","Kaliumi":""}},
-  {id:80,date:"E premte, 7 Mars 2026",time:"07:46",note:"ABG BASELINE NORMAL — para goditjes. PCO₂ 42, pH 7.460, Na 141.2.",vitals:{"SpO₂ (%)":"95","FiO₂ (%)":"","Tensioni Sistol.":"","Tensioni Diastol.":"","Frek. Kardiake":"","Temperatura":"","pH (ABG)":"7.460","PaO₂ (ABG)":"","PaCO₂ (ABG)":"42.0","Natriumi":"141.2","Kaliumi":""}},
-  {id:79,date:"E mërkurë, 5 Mars 2026",time:"12:00",note:"SHTRIMI I PARË — O2 high flow. SpO₂ 93%, Temp 37.1°C. Pneumoni bilaterale.",vitals:{"SpO₂ (%)":"93","FiO₂ (%)":"","Tensioni Sistol.":"","Tensioni Diastol.":"","Frek. Kardiake":"","Temperatura":"37.1","pH (ABG)":"","PaO₂ (ABG)":"","PaCO₂ (ABG)":"","Natriumi":"","Kaliumi":""}},
-];
-
-// ── STATE ─────────────────────────────────────────────────────────────────
-let profile={}, history=[], curVitals=EMPTY(), curTab='vitals';
-let curParam="PaCO₂ (ABG)", mainChart=null, editing=false, clChecked={};
-let editDraft={}, expandedId=null;
-
-
-// ── STORAGE ───────────────────────────────────────────────────────────────
 function lsSave(){
   localStorage.setItem('icu_p',JSON.stringify(profile));
   localStorage.setItem('icu_h',JSON.stringify(history));
@@ -446,11 +419,6 @@ function v(id){return document.getElementById(id).value;}
 function finishReg(){
   profile={emri:v('r-emri'),ditelindja:v('r-dob'),diagnoza:v('r-diag'),spitali:v('r-sp'),dhoma:v('r-dh'),mjeku:v('r-mj'),telefoni:'',dataNe:v('r-dn')};
   history=[];
-  lsSave(); startApp();
-}
-function loadDemo(){
-  profile={...DEMO_PROFILE};
-  history=DEMO_HISTORY.map(e=>({...e,vitals:{...e.vitals}}));
   lsSave(); startApp();
 }
 
@@ -542,7 +510,7 @@ Return ONLY a JSON object in this exact format, with numbers or null:
 {"SpO2":null,"FiO2":null,"SistolicBP":null,"DiastolicBP":null,"HR":null,"Temp":null,"pH":null,"PaO2":null,"PaCO2":null,"Na":null,"K":null}
 Rules: SpO2 is oxygen saturation %, FiO2 is fraction of inspired oxygen %, pH is blood pH (7.xx), PaO2 is arterial oxygen mmHg, PaCO2 is arterial CO2 mmHg, Na is sodium mEq/L, K is potassium mEq/L, Temp is temperature in Celsius. Return ONLY the JSON, no other text.`;
   try{
-    const res=await fetch('/api/claude',{
+    const res=await fetch('https://api.anthropic.com/v1/messages',{
       method:'POST',headers:apiHeaders(),
       body:JSON.stringify({
         model:'claude-sonnet-4-20250514',max_tokens:500,
@@ -819,7 +787,7 @@ async function askAI(){
   }
   const sum=Object.entries(curVitals).filter(([,v])=>v!=='').map(([k,v])=>`${k}: ${v}`).join(', ')||'nuk janë vendosur';
   try{
-    const res=await fetch('/api/claude',{
+    const res=await fetch('https://api.anthropic.com/v1/messages',{
       method:'POST',headers:apiHeaders(),
       body:JSON.stringify({
         model:'claude-sonnet-4-20250514',max_tokens:1000,
@@ -871,7 +839,7 @@ function renderApiKeyField(){
 function apiHeaders(){
   const k=getApiKey();
   const h={'Content-Type':'application/json'};
-  
+  if(k) h['x-api-key']=k;
   return h;
 }
 function noKeyBanner(){
